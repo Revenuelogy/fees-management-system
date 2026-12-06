@@ -18,8 +18,11 @@ Next.js 16 (App Router, Turbopack, `src/`), plain PostgreSQL 13+ through `pg`, T
   parse what was typed; API request bodies already carry paise.
 - **All numbers come from SQL functions** in `db/migrations/*` (expected = `student_charges`,
   received = `allocations`). Never recompute fee maths in TypeScript; add or extend an SQL function instead.
-- Payments are append-only. Corrections are reversals (`cancel_payment`). Allocations are derived
-  and rebuilt automatically by triggers (`reallocate_student`).
+- A receipt typed wrong is changed in place (`edit_payment`: amount, date, mode, reference, remarks, what it pays
+  for; same number unless the date moves to another year) or deleted when made by mistake (`delete_payment`, with a
+  reason; on a cancellation entry it undoes the cancellation). Writers only, never in a closed month, and the old
+  values go to the audit log. Money that came back (cheque bounced, refund) is a reversal (`cancel_payment`), so the
+  receipt stays on record. Allocations are derived and rebuilt automatically by triggers (`reallocate_student`).
 - Writes that touch several tables go through SECURITY DEFINER SQL functions with a role check. Simple
   master-data edits (classes, fee heads, installments, students, fee structure) may be plain SQL in a service.
 - **The browser never talks to the database.** Pages and components get data only from `/api/*`.
@@ -111,6 +114,12 @@ Next.js 16 (App Router, Turbopack, `src/`), plain PostgreSQL 13+ through `pg`, T
   means old dues. Status colours are reserved for fee status and always come with an icon + label.
 
 ## Reads and writes
+- Receipts (`*_receipt_changes.sql`, `services/payments.ts`, bodies in `server/schemas/payments.ts`): `/collect/[studentId]`
+  and `/payments/[id]/edit` share `CollectForm` (`collect-form.tsx`; `edit` + `action={saveReceipt}` for a change,
+  fees from `payment_for_edit`). On *Choose* the amount received is the total of the ticked / typed fee lines (a line
+  over what is left on it is flagged and blocks saving); on *Automatic* the amount typed is matched by the rule. The
+  receipt page's `FixReceipt` (writers) offers Edit / Delete / Cancel; `forget()` (`lib/api/client.ts`) drops a
+  changed record's cached data so the next page loads fresh figures.
 - Read: add a service function using `read()`, expose it with a `GET` route, fetch it in the view with `useApi()`.
 - Write: service function using `write()` (returns `{ message }` worded for the user when useful), a
   `POST/PUT/PATCH/DELETE` route, and a form handler in the page's `actions.ts` (a plain client module, not a

@@ -60,7 +60,7 @@ export const api = {
   post: <T = { ok: true }>(url: string, body?: unknown) => send<T>("POST", url, body ?? {}),
   put: <T = { ok: true }>(url: string, body?: unknown) => send<T>("PUT", url, body ?? {}),
   patch: <T = { ok: true }>(url: string, body?: unknown) => send<T>("PATCH", url, body ?? {}),
-  delete: <T = { ok: true }>(url: string) => send<T>("DELETE", url),
+  delete: <T = { ok: true }>(url: string, body?: unknown) => send<T>("DELETE", url, body),
 };
 
 /** End the session on the server and go to the sign-in page (a full load also clears the browser cache). */
@@ -76,6 +76,14 @@ export async function signOut() {
  */
 export function refreshAll(except?: string) {
   return mutate((key) => !except || typeof key !== "string" || !key.includes(except));
+}
+
+/**
+ * Drop what the browser remembers for these URLs, so the page that opens next waits for fresh figures
+ * instead of showing the old ones for a moment (e.g. the receipt just changed, or the profile after a delete).
+ */
+export function forget(...urls: string[]) {
+  return Promise.all(urls.map((url) => mutate(url, undefined, { revalidate: false })));
 }
 
 export function errorMessage(e: unknown): string {
