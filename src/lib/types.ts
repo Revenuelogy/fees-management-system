@@ -663,12 +663,73 @@ export interface PaymentRegisterRow {
 
 /** GET /api/payments/[id] */
 export interface ReceiptData {
-  payment: { id: string; student_id: string; receipt_no: string; created_at: string; reverses_payment_id: string | null; created_by_name: string | null };
+  payment: {
+    id: string;
+    student_id: string;
+    receipt_no: string;
+    created_at: string;
+    reverses_payment_id: string | null;
+    created_by_name: string | null;
+    /** last changed (edit_payment), if ever */
+    edited_at: string | null;
+    edited_by_name: string | null;
+  };
   student: Student360;
   /** the entry that cancelled this receipt, if any */
   reversal: { id: string; receipt_no: string; paid_on: string; remarks: string | null } | null;
   /** the call or activity the receipt is counted for (fee recovery), if any */
   source: { call_id: string | null; participant_id: string | null; label: string; href: string } | null;
+}
+
+/** GET /api/payments/[id]/edit: a receipt as the edit screen needs it (payment_for_edit). */
+export interface PaymentForEdit {
+  today: string;
+  payment: {
+    id: string;
+    receipt_no: string;
+    student_id: string;
+    student_name: string;
+    admission_no: string;
+    paid_on: string;
+    amount: number;
+    mode: PaymentMode;
+    reference_no: string | null;
+    remarks: string | null;
+    source: "app" | "import";
+    session_id: string;
+    session_name: string;
+  };
+  /** the fees were chosen at the counter (or named by an import): the screen opens on "Choose" */
+  chosen: boolean;
+  /** what the receipt pays for now, per fee */
+  lines: { charge_id: string; amount: number }[];
+  /** the part of it kept as paid in advance */
+  advance: number;
+  /** its month is closed: it cannot be changed */
+  closed: boolean;
+  /** every fee still open to this receipt (what the student's other receipts left) */
+  dues: DueLine[];
+}
+
+/** PUT /api/payments/[id] */
+export interface EditReceiptResult {
+  payment_id: string;
+  receipt_no: string;
+  old_receipt_no: string;
+  renumbered: boolean;
+  credit_dropped: boolean;
+  student_id: string;
+  message: string;
+}
+
+/** DELETE /api/payments/[id] */
+export interface DeleteReceiptResult {
+  action: "deleted" | "undo_cancel";
+  receipt_no: string;
+  student_id: string;
+  /** undo_cancel: the receipt that counts again */
+  payment_id?: string;
+  message: string;
 }
 
 /** GET /api/analytics/reconciliation */

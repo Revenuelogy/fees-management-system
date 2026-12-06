@@ -3,7 +3,7 @@ import type { Viewer } from "@/server/auth/session";
 import { read, write } from "@/server/data";
 import { notFound } from "@/server/http";
 import { orNotFound } from "@/server/services/analytics";
-import type { PaymentMode, PaymentRegisterRow, ReceiptData, Student360 } from "@/lib/types";
+import type { DeleteReceiptResult, EditReceiptResult, PaymentForEdit, PaymentMode, PaymentRegisterRow, ReceiptData, Student360 } from "@/lib/types";
 
 /** Receipts dated between two days (inclusive), newest first, with class and what each paid for. */
 export function register(viewer: Viewer, from: string, to: string) {
@@ -37,8 +37,11 @@ export async function receipt(viewer: Viewer, id: string) {
   const data = await read(viewer, "receipt", [id], async (db): Promise<ReceiptData | null> => {
     const pay = await db.one<ReceiptData["payment"]>(
       `select p.id, p.student_id, p.receipt_no, p.created_at, p.reverses_payment_id,
-              coalesce(nullif(pr.full_name, ''), pr.email) as created_by_name
-         from public.payments p left join public.profiles pr on pr.id = p.created_by
+              coalesce(nullif(pr.full_name, ''), pr.email) as created_by_name,
+              p.edited_at, coalesce(nullif(ed.full_name, ''), ed.email) as edited_by_name
+         from public.payments p
+         left join public.profiles pr on pr.id = p.created_by
+         left join public.profiles ed on ed.id = p.edited_by
         where p.id = $1`,
       [id],
     );
@@ -111,4 +114,54 @@ export async function cancel(viewer: Viewer, id: string, reason: string) {
     /^Payment not found/,
     "That receipt does not exist.",
   );
+}
+
+const NOT_FOUND = [/^Payment not found/, "That receipt does not exist."] as const;
+
+/** A receipt as the edit screen needs it (payment_for_edit): its details, what it pays for, the fees open to it. */
+export function forEdit(viewer: Viewer, id: string) {
+  return orNotFound(
+    read(viewer, "payment-edit", [id], (db) => db.rpc<PaymentForEdit>("payment_for_edit", { p_payment: id })),
+    ...NOT_FOUND,
+  );
+}
+
+export type EditInput = Omit<CollectInput, "student_id" | "credit_call_id" | "credit_participant_id">;
+
+/** Change a receipt typed wrong (edit_payment re-matches the money and keeps the old values in the audit log). */
+export async function edit(viewer: Viewer, id: string, input: EditInput): Promise<EditReceiptResult> {
+  const r = await orNotFound(
+    write(viewer, (db) =>
+      db.rpc<Omit<EditReceiptResult, "message">>("edit_payment", {
+        p_payment: id,
+        p_amount: input.amount,
+        p_paid_on: input.paid_on,
+        p_mode: input.mode,
+        p_reference: input.reference_no,
+        p_remarks: input.remarks,
+        p_targets: input.targets,
+      }),
+    ),
+    ...NOT_FOUND,
+  );
+  const notes = [
+    r.renumbered ? `The new date is in another year, so ${r.old_receipt_no} is now ${r.receipt_no}.` : null,
+    r.credit_dropped ? "It is no longer counted for the call or activity, which came after the new date." : null,
+  ].filter(Boolean);
+  return { ...r, message: ["Receipt saved.", ...notes].join(" ") };
+}
+
+/** Delete a receipt made by mistake (its cancellation entry goes with it); given a cancellation entry, undo it. */
+export async function remove(viewer: Viewer, id: string, reason: string): Promise<DeleteReceiptResult> {
+  const r = await orNotFound(
+    write(viewer, (db) => db.rpc<Omit<DeleteReceiptResult, "message">>("delete_payment", { p_payment: id, p_reason: reason })),
+    ...NOT_FOUND,
+  );
+  return {
+    ...r,
+    message:
+      r.action === "undo_cancel"
+        ? `Cancellation undone. Receipt ${r.receipt_no} counts again.`
+        : `Receipt ${r.receipt_no} deleted. The fees it paid for are due again.`,
+  };
 }

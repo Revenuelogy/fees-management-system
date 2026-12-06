@@ -20,6 +20,7 @@ import { Empty } from "@/components/ui/empty";
 import { Avatar } from "@/components/ui/avatar";
 import { IconTile } from "@/components/ui/kpi";
 import { Ring } from "@/components/ui/ring";
+import { FormSuccess } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import { paymentNote, paymentSplit } from "@/components/payment-note";
 import { MONEY } from "@/lib/glossary";
@@ -59,9 +60,13 @@ export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
   const supposed = b ? b.expected + b.prev_opening : 0;
   const paid = b ? b.received + b.prev_recovered : 0;
   const wentTo = lp ? paymentNote(lp, { sessionName: b?.session_name, receivedThisYear: b?.received }) : null;
+  // just deleted on the receipt page (a receipt number only)
+  const deleted = param(sp.deleted);
+  const deletedNo = deleted && /^[\w/.-]{1,40}$/.test(deleted) ? deleted : null;
 
   return (
     <div className="space-y-5">
+      {deletedNo && <FormSuccess message={`Receipt ${deletedNo} deleted. The fees it paid for are due again.`} />}
       <Breadcrumbs
         items={
           caller

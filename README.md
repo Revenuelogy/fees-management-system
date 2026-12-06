@@ -23,8 +23,8 @@ years**, **Remaining incl. past years** and **Total due incl. past years** (= du
 | | **Installment detail** (`/installments/2`) | What is left by class (out of each class's total), by student group (paid full / >½ / <½ / nothing), the smallest set of students holding half of it ("call these first"), when payments came compared with the due date, late catch-up. |
 | | **Classes** / **Class view** | Each class's received of total fees, remaining this year, due till today and past year due; one class (or section): every total of the year (this year, past years, both together), students by status, each installment's total / received / what is left, month strip (click into month › class), paid-% bands, and the students: every student's totals (filter by status, by *has past year due*, by section), or pick an installment and/or a fee type to see, student by student, what they must pay for it, what was received and what remains (with the class's totals for it). |
 | | **Student 360** (`/students/<id>`) | In plain words: total fees (incl. past years when there are some), received, last payment and where it went ("It went to last year's dues"), remaining. Installment ladder, payment history with what each receipt paid for, fees by session, payment habit, notes and promised dates. |
-| Fees | **Collect fee** (`/collect`, also in the phone top bar) | Type-ahead search (name, admission no, father, phone; Ctrl+K anywhere). Shows the fees due, oldest first; automatic allocation preview or choose exactly what the payment covers (*Pay what is due till today* / *Pay everything remaining*); cash / UPI / cheque / bank / card with references; saves and opens the receipt. |
-| | **Receipt** (`/payments/<id>`) | Printable receipt (single or parent + office copy), amount in words, what each rupee paid for, what was left to pay before/after. Cancel with a reason (creates a reversing entry, original stays on record). |
+| Fees | **Collect fee** (`/collect`, also in the phone top bar) | Type-ahead search (name, admission no, father, phone; Ctrl+K anywhere). Shows the fees due, oldest first; automatic allocation preview, or *Choose*: tick installments or single fees (in full) or type what each fee gets, and the amount received is always their total (more than is left on a fee is flagged on the line); quick picks *Pay what is due till today* / *Pay everything remaining*; cash / UPI / cheque / bank / card with references; saves and opens the receipt. |
+| | **Receipt** (`/payments/<id>`) | Printable receipt (single or parent + office copy), amount in words, what each rupee paid for, what was left to pay before/after. **Fix this receipt** (accountant / admin): *Edit receipt* (`/payments/<id>/edit`: amount, date, mode, reference, remarks or the fees it pays for; it keeps its number), *Delete receipt* (made by mistake, with a reason; the fees it paid for are due again) or *Cancel receipt* (the money came back: a reversing entry, the original stays on record; the cancellation can be undone). Shows when and by whom it was last changed. |
 | | **Payments & receipts** | Register by date range split into this year / past years / paid in advance, mode totals, search by receipt or cheque/UTR, CSV export. |
 | | **Fees due** (`/pending`) | Everyone with fees due: total fees this year, remaining this year or due till today, past year due as their own column, total due incl. past years, days since last payment; has-past-year-due and left-school views; filter by class, section, status; CSV and print. |
 | | **Owner report** (`/reports/summary`) | One page: every total of the year (this year, past years, both together), this month, remaining by class (with each class's total), top 10 by due till today, month by month. Print / save as PDF, share on WhatsApp or email. |
@@ -83,8 +83,10 @@ Applied to each payment in date order, and re-run automatically whenever charges
    then fee types in priority order; or **this year first**, then past years.
 4. Anything above all fees is held as **paid in advance**.
 
-Payments are append-only. Cancelling a receipt adds a reversing entry dated today, so a closed month never
-changes; the correction shows in the month it was made. Imported receipts without hints are marked
+A receipt typed wrong can be edited, and one made by mistake deleted (with a reason); the fees are re-matched at
+once and the old values are kept in the audit log. Receipts dated in a closed month cannot be changed or deleted
+until the month is reopened. Money that came back (a bounced cheque, a refund) is a cancellation instead: it adds a
+reversing entry dated today, so a closed month never changes; the correction shows in the month it was made. Imported receipts without hints are marked
 *inferred* so you know the split came from the rule rather than the receipt.
 
 ### Fee recovery
@@ -168,7 +170,7 @@ Browser (React screens)  ──fetch JSON──▶  REST API  src/app/api/**/rou
 | Home | `GET /api/analytics/position?session[&class&section]` (every total of the year), `GET /api/home/fees?session`, `GET /api/home/today`, `GET /api/home/classes?session`, `GET /api/recovery?from&to` (one per card) |
 | Analytics | `GET /api/analytics/dashboard`, `defaulters`, `balances`, `classes`, `classes/[id]` (+ `/lines?installment&fee_head`: one installment or fee type per student), `months/[month]` (+ `/payments`, `/non-payers`, `/classes/[classId]`), `installments`, `installments/[number]`, `reconciliation` |
 | Students | `GET/POST /api/students`, `GET /api/students/search`, `GET/PUT/DELETE /api/students/[id]`, `…/360`, `…/dues`, `…/fees`, `…/withdraw`, `…/reactivate`, `…/notes`, `…/charges`, `…/charges/generate`, `…/concessions`, `…/opening-dues` |
-| Money | `GET/POST /api/payments` (a payment can be counted for a call or an activity), `GET /api/payments/[id]`, `POST /api/payments/[id]/cancel`, `PUT /api/payments/[id]/source`, `GET/POST /api/targets`, `GET/DELETE /api/targets/[id]` |
+| Money | `GET/POST /api/payments` (a payment can be counted for a call or an activity), `GET/PUT/DELETE /api/payments/[id]` (edit; delete with a reason, or undo a cancellation), `GET /api/payments/[id]/edit`, `POST /api/payments/[id]/cancel`, `PUT /api/payments/[id]/source`, `GET/POST /api/targets`, `GET/DELETE /api/targets/[id]` |
 | Recovery | `GET /api/recovery?from&to` (money and what brought it in, calls made, activities), `GET /api/calls` (today's list), `POST /api/calls/take`, `POST /api/calls/release`, `GET /api/calls/analytics?from&to`, `GET /api/calls/assignments?date`, `POST /api/calls/assign`, `POST /api/calls/unassign`, `GET/POST /api/parents`, `POST /api/parents/link`, `GET/PUT/PATCH/DELETE /api/parents/[id]` (PATCH = one detail) (+ `/children`, `/merge`, `/calls`, `/calls/[callId]`), `GET/POST /api/activities`, `GET/PUT/DELETE /api/activities/[id]` (+ `/participants`, `/participants/[participantId]`), `GET /api/students/[id]/recovery`, `GET /api/families/search?q`, `GET /api/promises`, `PUT /api/settings/call-rules` |
 | Setup | `/api/sessions` (+ `/[id]`, `/current`, `/installments`), `/api/installments/[id]`, `/api/classes`, `/api/fee-heads`, `/api/fee-structure` (+ `/copy`, `/apply`), `/api/promote`, `POST /api/imports/[kind]`, `GET /api/setup/checklist`, `GET /api/setup/classes` |
 | Admin | `/api/settings` (+ `/allocation-rule`, `/promise-grace`), `/api/staff` (+ `/[id]`, `/[id]/password`), `POST /api/admin/reallocate`, `POST /api/months/[month]/close` and `/reopen`, `GET /api/admin/snapshots`, `GET /api/admin/audit` |
@@ -249,14 +251,14 @@ select public.grant_app_access('fees_app');   -- as the schema owner; repeat aft
 | Role | Access |
 | --- | --- |
 | Admin (owner / director) | Everything, including settings, staff, closing months and re-running allocation. |
-| Accountant | Collect fees, cancel receipts, edit students and fee data, imports, reconciliation, parent profiles, student activities, what brought a payment in. Calls parents. |
+| Accountant | Collect fees, edit, delete and cancel receipts, edit students and fee data, imports, reconciliation, parent profiles, student activities, what brought a payment in. Calls parents. |
 | Principal | Sees Home, the reports and every class, student and parent view (read-only), and the call analytics. Calls parents from the daily list and gives families to callers. Cannot change fees. |
 | Caller | Only calls families: lands on *My calls* (`/calls`, My list open) and sees just My calls, Find a family and Promises. Takes families from the list, logs calls, adds notes, records a family's response to an activity, and sees each family's full profile and each student's profile read-only. No Home, reports or school totals, no collecting or changing fees, no editing students or parents, no exports, no Setup or Settings. A blocked page shows "You don't have access to this page" with a link back to My calls, and the API and the SQL functions refuse the action as well. |
 | Class teacher | Reserved for a later release (own class only); currently no data access. |
 
 Access is checked by the API on every request and again inside every SQL function (and by row-level security
 when the app connects as a least-privilege role), not just in the UI. Writes to payments are only possible
-through the `collect_payment` / `cancel_payment` functions; every payment, cancellation, import, month close,
+through the `collect_payment` / `edit_payment` / `delete_payment` / `cancel_payment` functions; every payment, receipt change or delete, cancellation, import, month close,
 role change and password reset is written to the audit log. Sign-in attempts are rate limited, sessions end
 after 7 days without use (30 days at most), and signing out ends the session on the server.
 

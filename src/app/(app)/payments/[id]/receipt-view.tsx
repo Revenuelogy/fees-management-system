@@ -9,7 +9,7 @@ import type { ReceiptData } from "@/lib/types";
 import { useApp } from "@/components/layout/app-shell";
 import { NotFoundCard, Pending } from "@/components/ui/page-state";
 import { LinkButton } from "@/components/ui/button";
-import { CancelReceipt, ReceiptSource } from "./receipt-actions";
+import { FixReceipt, ReceiptSource } from "./receipt-actions";
 import { PrintButton } from "@/components/ui/print-button";
 import { cn } from "@/lib/cn";
 import { installmentName, oldBalanceLabel } from "@/lib/glossary";
@@ -28,15 +28,24 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
   const nowOutstanding = d.sessions.reduce((s, x) => s + x.remaining, 0);
   const copies = param(sp.copies) === "2" ? ["Parent copy", "Office copy"] : [null];
   const isNew = param(sp.new) === "1";
+  const isSaved = param(sp.saved) === "1";
+  const was = param(sp.was);
+  const restored = param(sp.restored) === "1";
   const creatorName = pay.created_by_name;
 
   return (
     <>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          {isNew && (
+          {(isNew || isSaved || restored) && (
             <p className="mb-1 inline-flex items-center gap-1.5 text-sm font-medium text-good-ink">
-              <CheckCircle2 className="size-4" /> Payment saved
+              <CheckCircle2 className="size-4" /> {isNew ? "Payment saved" : restored ? "Cancellation undone: this receipt counts again" : "Receipt saved"}
+            </p>
+          )}
+          {isSaved && (was || param(sp.credit) === "dropped") && (
+            <p className="mb-1 text-footnote text-ink-2">
+              {was && was !== p.receipt_no && <>The new date is in another year, so {was} is now {p.receipt_no}. </>}
+              {param(sp.credit) === "dropped" && <>It is no longer counted for the call or activity, which came after the new date.</>}
             </p>
           )}
           <h1 className="text-title1 font-bold text-ink">{p.receipt_no}</h1>
@@ -213,6 +222,12 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
                   Entered {fmtDateTime(pay.created_at)}
                   {creatorName ? ` by ${creatorName}` : ""}
                 </div>
+                {pay.edited_at && (
+                  <div>
+                    Last changed {fmtDateTime(pay.edited_at)}
+                    {pay.edited_by_name ? ` by ${pay.edited_by_name}` : ""}
+                  </div>
+                )}
               </div>
               <div className="text-center">
                 <div className="mb-1 h-8 w-40 border-b border-line-strong" />
@@ -226,8 +241,16 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
       {!p.cancelled && !p.is_reversal && (
         <div className="no-print mx-auto mt-4 flex max-w-[760px] flex-wrap items-center justify-between gap-3">
           <ReceiptSource paymentId={id} studentId={pay.student_id} paidOn={p.paid_on} source={res.data.source} writer={writer} />
-          {writer && <CancelReceipt paymentId={id} receiptNo={p.receipt_no} />}
         </div>
+      )}
+      {writer && (
+        <FixReceipt
+          paymentId={id}
+          receiptNo={p.receipt_no}
+          cancelled={p.cancelled}
+          isReversal={p.is_reversal}
+          reversal={reversal ? { id: reversal.id, receipt_no: reversal.receipt_no } : null}
+        />
       )}
     </>
   );
