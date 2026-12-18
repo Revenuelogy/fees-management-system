@@ -29,6 +29,7 @@ import { useApp } from "@/components/layout/app-shell";
 import { Pending } from "@/components/ui/page-state";
 import { Breadcrumbs } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
+import { ParentIntelligence } from "@/components/parent-intelligence";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
 import { FormError, FormSuccess } from "@/components/ui/form";
@@ -307,6 +308,8 @@ export function ParentView({ id }: { id: string }) {
 
         <div className="space-y-5">
           <AboutFamily p={p} canEdit={writer} />
+
+          <ParentIntelligence parentId={id} />
 
           <Card title="Keeps promises?" description="Promises from calls and student notes. Kept = paid (the promised amount, if one was given) by the date plus the grace days.">
             {r.made === 0 ? (

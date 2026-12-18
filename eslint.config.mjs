@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // the Parent Intelligence app has its own package, tsconfig and lint
+    "parent-intelligence/**",
   ]),
 ]);
 

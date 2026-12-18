@@ -14,6 +14,7 @@ import {
 import type { ActionState } from "@/lib/action-state";
 import type { Parent360, Student360, Student360Installment } from "@/lib/types";
 import { Card } from "@/components/ui/card";
+import { ParentIntelligence } from "@/components/parent-intelligence";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, FormSuccess, Input, Select, Textarea } from "@/components/ui/form";
@@ -90,6 +91,8 @@ export function FamilyProfile({ f, parentId }: { f: Parent360; parentId: string 
             ))}
         </dl>
       </Card>
+
+      <ParentIntelligence parentId={parentId} compact />
 
       {/* 2 · Children */}
       <Card title="Children" description={`${MONEY.balance.label}: ${MONEY.balance.hint}. ${MONEY.due_now.label}: ${MONEY.due_now.hint}. ${MONEY.old_balance.label}: ${MONEY.old_balance.hint}.`}>

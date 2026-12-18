@@ -1673,3 +1673,41 @@ export interface HomeClass {
   due_now: number;
   received_pct: number | null;
 }
+
+/**
+ * GET /api/parents/[id]/intelligence: the short version of the family's Parent Intelligence profile
+ * (public.parent_intelligence_card(), db/migrations/*_parent_intelligence.sql). Scores are 0-100 or null
+ * when there is not enough evidence.
+ */
+export type ParentIntelligenceCard = {
+  behaviour: string;
+  behaviour_label: string;
+  trend: "improving" | "steady" | "worsening" | null;
+  sessions_seen: number;
+  confidence: "low" | "medium" | "high";
+  payment_reliability: number | null;
+  capacity: number | null;
+  capacity_tier: number | null;
+  capacity_label: string | null;
+  engagement: number | null;
+  satisfaction: number | null;
+  retention_risk: number | null;
+  quadrant: "can_will" | "can_wont" | "cant_will" | "cant_wont" | null;
+  quadrant_label: string | null;
+  risk_flags: string[];
+  concerns: string[];
+  approach: { kind: string; text: string }[];
+  fee_sessions: {
+    session_name: string;
+    is_running: boolean;
+    behaviour: string;
+    behaviour_label: string;
+    expected: number;
+    paid_on_time: number;
+    paid_in_session: number;
+    paid_after: number;
+    due_till_today: number;
+    paid_of_due: number;
+    avg_lag_days: number | null;
+  }[];
+};

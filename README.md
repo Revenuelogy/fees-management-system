@@ -284,3 +284,10 @@ src/
 ```
 
 See `AGENTS.md` for coding conventions.
+
+## Parent Intelligence
+
+`parent-intelligence/` is a second app, deployed on its own URL, that profiles every family across 14 domains
+(payment behaviour, involvement, communication, aspirations, concerns, relationship with the school, stability…) on
+this same database. The parent and call pages here show its card. See [parent-intelligence/README.md](parent-intelligence/README.md).
+

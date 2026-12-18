@@ -2,7 +2,7 @@
 // Database CLI for any PostgreSQL 13+ server. Reads DATABASE_URL (from the environment, .env.local or .env).
 //
 //   node scripts/db.mjs migrate                 apply new files from db/migrations (in order, once each)
-//   node scripts/db.mjs seed                    load db/seed.sql (demo data, local only)
+//   node scripts/db.mjs seed                    load db/seed.sql and db/seed_parent_intelligence.sql (demo data, local only)
 //   node scripts/db.mjs reset [--force]         drop everything, migrate and seed (local databases only, unless --force)
 //   node scripts/db.mjs test                    run the pgTAP tests in db/tests (needs the pgtap extension)
 //   node scripts/db.mjs create-user --email <e> --password <p> [--name <n>] [--role admin|accountant|principal|caller|teacher]
@@ -99,9 +99,14 @@ async function migrate() {
 async function seed() {
   const client = await pool.connect();
   try {
-    const sql = await readFile(path.join(ROOT, "db", "seed.sql"), "utf8");
-    await inTransaction(client, () => client.query(sql));
-    console.log("Loaded demo data. Sign in as admin@school.test / admin12345 (caller: pooja@school.test, same password).");
+    // the fees demo data, then the Parent Intelligence demo data built on it
+    for (const file of ["seed.sql", "seed_parent_intelligence.sql"]) {
+      const sql = await readFile(path.join(ROOT, "db", file), "utf8");
+      await inTransaction(client, () => client.query(sql));
+    }
+    console.log(
+      "Loaded demo data. Sign in as admin@school.test / admin12345 (caller: pooja@school.test, teacher: anita@school.test, same password).",
+    );
   } finally {
     client.release();
   }
@@ -115,6 +120,7 @@ async function reset() {
   const client = await pool.connect();
   try {
     await client.query(`
+      drop schema if exists pi cascade;
       drop schema if exists public cascade;
       drop schema if exists extensions cascade;
       create schema public;

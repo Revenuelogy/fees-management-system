@@ -124,3 +124,17 @@ Next.js 16 (App Router, Turbopack, `src/`), plain PostgreSQL 13+ through `pg`, T
 Any PostgreSQL 13+ (pgTAP only for `db:test`) → copy `.env.example` to `.env.local` and set `DATABASE_URL` →
 `npm run db:reset` (migrations + demo seed, login `admin@school.test` / `admin12345`; caller `pooja@school.test`) → `npm run dev`.
 Checks: `npm run typecheck`, `npm run lint`, `npm run db:test`.
+
+## Parent Intelligence (`parent-intelligence/`)
+A second Next.js app in this repo, deployed on its own URL, on the **same database and logins** (own cookie
+`pi_auth`). Its README has the details. Rules:
+- Its data is the `pi` schema (`db/migrations/*_parent_intelligence.sql`): profiles, guardians, events,
+  observations from the `pi.observation_codes` catalogue, score snapshots. It reads the fees tables and never writes
+  them. Every number comes from `pi.*` SQL functions (`fee_sessions`, `family_scores`, `parent_360`,
+  `school_overview`); writes go through `pi.*` SECURITY DEFINER functions with `pi.can_read/can_observe/can_edit/
+  sees_sensitive`. Audit rows from `pi` use `pi.audit()` (public.audit() is for fee writers only).
+- The fees app shows the short version via `public.parent_intelligence_card()` → `/api/parents/[id]/intelligence`
+  → `components/parent-intelligence.tsx` (parent page and call page); `NEXT_PUBLIC_PI_URL` links to the full profile.
+- The app has its own package, tsconfig and lint (excluded from the root ones). Its `src/server` mirrors this app's
+  (db, http, data, cache, auth); `db.rpc()` there takes schema-qualified names (`pi.family_scores`).
+- Demo data: `db/seed_parent_intelligence.sql` (loaded by `db:seed` after `seed.sql`); teacher login `anita@school.test`.

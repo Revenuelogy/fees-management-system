@@ -7,7 +7,7 @@ import { ApiError, badRequest, notFound } from "@/server/http";
 import { parentFieldValue, type CallBody, type ParentField, type ParentFields } from "@/server/schemas/recovery";
 import { orNotFound } from "@/server/services/analytics";
 import { fmtDate, rupees } from "@/lib/format";
-import type { Parent, Parent360, ParentBalance } from "@/lib/types";
+import type { Parent, Parent360, ParentBalance, ParentIntelligenceCard } from "@/lib/types";
 
 // Parent (family) profiles. A family is keyed by its phone number: students are linked to it by the
 // students_link_parent trigger, so brothers and sisters share one profile. Every figure comes from the
@@ -31,6 +31,20 @@ export function list(viewer: Viewer, sessionId: string) {
 export function get360(viewer: Viewer, id: string, sessionId: string | null) {
   return orNotFound(
     read(viewer, "parent-360", [id, sessionId], (db) => db.rpc<Parent360>("parent_360", { p_parent: id, p_session: sessionId ?? undefined })),
+    /not found/i,
+    "That parent does not exist.",
+  );
+}
+
+/** The family's Parent Intelligence card: payment behaviour per year, scores and how to approach them. */
+export function intelligence(viewer: Viewer, id: string) {
+  return orNotFound(
+    read(viewer, "parent-intelligence", [id], (db) => db.rpc<ParentIntelligenceCard | null>("parent_intelligence_card", { p_parent: id })).then(
+      (card) => {
+        if (!card) throw notFound("That parent does not exist.");
+        return card;
+      },
+    ),
     /not found/i,
     "That parent does not exist.",
   );
