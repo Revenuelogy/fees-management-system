@@ -5,7 +5,7 @@ import { isDbError, type Db } from "@/server/db";
 import { ApiError, badRequest, notFound } from "@/server/http";
 import { orNotFound } from "@/server/services/analytics";
 import { rupees } from "@/lib/format";
-import type { DueLine, FeePlanData, SearchResult, Student, Student360, StudentListRow, StudentRecord } from "@/lib/types";
+import type { DueLine, FeePlanData, SearchResult, Student, Student360, StudentConcessions, StudentListRow, StudentRecord } from "@/lib/types";
 
 // ---------------------------------------------------------------------------------------------
 // Reads
@@ -343,6 +343,43 @@ export async function applyConcession(
   const what =
     input.mode === "clear" ? "Concession cleared" : input.mode === "percent" ? `${input.value}% concession applied` : `${rupees(input.value)} concession applied`;
   return { message: `${what} on ${n} fee ${n === 1 ? "line" : "lines"}.` };
+}
+
+/** The concessions of a student: given from the profile (can be taken back) and already on the fee lines. */
+export function concessions(viewer: Viewer, studentId: string) {
+  return read(viewer, "student-concessions", [studentId], (db) => db.rpc<StudentConcessions>("student_concession_list", { p_student: studentId }));
+}
+
+/** Give a concession: it comes off what is unpaid of the fee type (null = all), oldest installment first. */
+export async function addConcession(
+  viewer: Viewer,
+  studentId: string,
+  input: { session_id: string; fee_head_id: string | null; amount: number; reason: string | null },
+) {
+  const r = await orNotFound(
+    write(viewer, (db) =>
+      db.rpc<{ lines: { installment: string; fee_head: string; amount: number }[] }>("add_concession", {
+        p_student: studentId,
+        p_session: input.session_id,
+        p_fee_head: input.fee_head_id,
+        p_amount: input.amount,
+        p_reason: input.reason,
+      }),
+    ),
+    /^Student not found/,
+    "That student does not exist.",
+  );
+  const n = r.lines.length;
+  return { message: `${rupees(input.amount)} concession given. It was taken off ${n} unpaid fee ${n === 1 ? "line" : "lines"}.` };
+}
+
+export async function removeConcession(viewer: Viewer, studentId: string, concessionId: string) {
+  const amount = await orNotFound(
+    write(viewer, (db) => db.rpc<number>("remove_concession", { p_student: studentId, p_concession: concessionId })),
+    /^Concession not found/,
+    "That concession was already removed.",
+  );
+  return { message: `Concession removed. ${rupees(Number(amount))} is payable again.` };
 }
 
 export async function regenerate(viewer: Viewer, studentId: string, sessionId: string, overwrite: boolean) {

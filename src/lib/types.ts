@@ -669,6 +669,39 @@ export interface ReceiptData {
   reversal: { id: string; receipt_no: string; paid_on: string; remarks: string | null } | null;
   /** the call or activity the receipt is counted for (fee recovery), if any */
   source: { call_id: string | null; participant_id: string | null; label: string; href: string } | null;
+  /** what the receipt pays now, per fee line (without the part paid in advance) */
+  lines: { charge_id: string; amount: number }[];
+  /** corrections made to the receipt, newest first */
+  edits: { id: string; reason: string; edited_at: string; author: string | null; before: ReceiptSnapshot; after: ReceiptSnapshot }[];
+}
+
+/** What a receipt said before or after a correction (payment_edits). */
+export interface ReceiptSnapshot {
+  amount: number;
+  paid_on: string;
+  mode: PaymentMode;
+  reference_no: string | null;
+  remarks: string | null;
+  /** session, installment and fee_head are null for money paid in advance */
+  paid_for: { session: string | null; installment: string | null; fee_head: string | null; amount: number }[];
+}
+
+/** GET /api/students/[id]/concessions */
+export interface StudentConcessions {
+  /** given from the profile, newest first (fee_head null = all fee types) */
+  given: {
+    id: string;
+    session_name: string;
+    is_current: boolean;
+    fee_head: string | null;
+    amount: number;
+    reason: string | null;
+    created_at: string;
+    author: string | null;
+    lines: { installment: string; fee_head: string; amount: number }[];
+  }[];
+  /** already on the fee lines besides those: loaded with the old records or set in the fee plan */
+  other: { session_name: string; is_current: boolean; fee_head: string; amount: number }[];
 }
 
 /** GET /api/analytics/reconciliation */

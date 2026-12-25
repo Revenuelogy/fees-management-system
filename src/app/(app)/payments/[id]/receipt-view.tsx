@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, IndianRupee } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, IndianRupee, Pencil } from "lucide-react";
 import { param, type SearchParams } from "@/lib/context";
 import { useApi } from "@/lib/api/hooks";
 import { MODE_LABELS, fmtDate, fmtDateTime, rupees, rupeesInWords } from "@/lib/format";
 import type { ReceiptData } from "@/lib/types";
 import { useApp } from "@/components/layout/app-shell";
 import { NotFoundCard, Pending } from "@/components/ui/page-state";
-import { LinkButton } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
+import { FormSuccess } from "@/components/ui/form";
+import { EditReceipt, ReceiptHistory } from "./edit-receipt";
 import { CancelReceipt, ReceiptSource } from "./receipt-actions";
 import { PrintButton } from "@/components/ui/print-button";
 import { cn } from "@/lib/cn";
@@ -17,8 +21,11 @@ import { installmentName, oldBalanceLabel } from "@/lib/glossary";
 export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
   const { settings, writer } = useApp();
   const res = useApi<ReceiptData>(`/api/payments/${id}`);
+  const router = useRouter();
+  const [editing, setEditing] = useState(param(sp.edit) === "1");
+  const [notice, setNotice] = useState<string | null>(null);
   if (!res.data) return <Pending queries={[res]} />;
-  const { payment: pay, student: d, reversal } = res.data;
+  const { payment: pay, student: d, reversal, edits } = res.data;
   const p = d.payments.find((x) => x.payment_id === id);
   if (!p) return <NotFoundCard />;
   const enr = d.enrollments.find((e) => e.session_name === p.session_name) ?? d.enrollments[0];
@@ -29,6 +36,12 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
   const copies = param(sp.copies) === "2" ? ["Parent copy", "Office copy"] : [null];
   const isNew = param(sp.new) === "1";
   const creatorName = pay.created_by_name;
+  const closeEdit = () => {
+    setEditing(false);
+    // opened from a link: a reload should show the receipt, not the form again
+    if (param(sp.edit) === "1") router.replace(`/payments/${id}`, { scroll: false });
+  };
+  const editable = writer && !p.cancelled && !p.is_reversal;
 
   return (
     <>
@@ -49,6 +62,17 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PrintButton label="Print receipt" variant="primary" />
+          {editable && (
+            <Button
+              type="button"
+              onClick={() => {
+                setNotice(null);
+                setEditing(true);
+              }}
+            >
+              <Pencil className="size-4" /> Edit receipt
+            </Button>
+          )}
           <LinkButton href={copies.length === 2 ? `/payments/${id}` : `/payments/${id}?copies=2`}>{copies.length === 2 ? "Single copy" : "Two copies"}</LinkButton>
           {writer && (
             <LinkButton href={`/collect/${d.student.id}`}>
@@ -58,6 +82,24 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
           {writer && <LinkButton href="/collect">Next student</LinkButton>}
         </div>
       </div>
+
+      {notice && (
+        <div className="no-print mb-4">
+          <FormSuccess message={notice} />
+        </div>
+      )}
+      {editable && (
+        <EditReceipt
+          data={res.data}
+          payment={p}
+          open={editing}
+          onClose={closeEdit}
+          onSaved={(message) => {
+            closeEdit();
+            setNotice(message);
+          }}
+        />
+      )}
 
       {(p.cancelled || p.is_reversal) && (
         <div className="no-print mb-4 rounded-2xl bg-critical-soft px-4 py-3 text-subhead text-ink">
@@ -213,6 +255,7 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
                   Entered {fmtDateTime(pay.created_at)}
                   {creatorName ? ` by ${creatorName}` : ""}
                 </div>
+                {edits.length > 0 && <div>Corrected {fmtDateTime(edits[0].edited_at)}</div>}
               </div>
               <div className="text-center">
                 <div className="mb-1 h-8 w-40 border-b border-line-strong" />
@@ -229,6 +272,7 @@ export function ReceiptView({ id, sp }: { id: string; sp: SearchParams }) {
           {writer && <CancelReceipt paymentId={id} receiptNo={p.receipt_no} />}
         </div>
       )}
+      <ReceiptHistory edits={edits} />
     </>
   );
 }

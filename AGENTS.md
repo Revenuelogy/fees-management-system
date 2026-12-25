@@ -18,8 +18,13 @@ Next.js 16 (App Router, Turbopack, `src/`), plain PostgreSQL 13+ through `pg`, T
   parse what was typed; API request bodies already carry paise.
 - **All numbers come from SQL functions** in `db/migrations/*` (expected = `student_charges`,
   received = `allocations`). Never recompute fee maths in TypeScript; add or extend an SQL function instead.
-- Payments are append-only. Corrections are reversals (`cancel_payment`). Allocations are derived
-  and rebuilt automatically by triggers (`reallocate_student`).
+- Payments change only through SQL functions: `cancel_payment` adds a reversal, `edit_payment` corrects a receipt in
+  place (same number, reason required, before/after kept in `payment_edits`, refused for closed months and cancelled
+  receipts). Allocations are derived and rebuilt automatically (`reallocate_student`).
+- Concessions live on the fee lines (`student_charges.concession`). The profile's "Add concession" (`add_concession`)
+  takes an amount off what is unpaid of one fee type, oldest installment first, and keeps it in `student_concessions` +
+  `student_concession_lines` so `remove_concession` can take it back; a trigger trims those when a line's concession is
+  lowered elsewhere. SQL in `*_receipt_edits_and_concessions.sql`.
 - Writes that touch several tables go through SECURITY DEFINER SQL functions with a role check. Simple
   master-data edits (classes, fee heads, installments, students, fee structure) may be plain SQL in a service.
 - **The browser never talks to the database.** Pages and components get data only from `/api/*`.

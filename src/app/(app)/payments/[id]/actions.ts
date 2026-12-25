@@ -1,8 +1,30 @@
-// Form handlers for cancelling a receipt (API: POST /api/payments/[id]/cancel) and for what brought it in
-// (API: PUT /api/payments/[id]/source).
+// Form handlers for correcting a receipt (API: PATCH /api/payments/[id]), cancelling it (POST …/cancel) and for what
+// brought it in (PUT …/source).
 
 import { api, submit } from "@/lib/api/client";
 import type { ActionState } from "@/lib/action-state";
+import { parseRupees } from "@/lib/format";
+import { text } from "../../students/helpers";
+
+export async function editReceipt(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const amount = parseRupees(text(formData, "amount"));
+  const reason = text(formData, "reason");
+  if (amount === null || amount <= 0) return { error: "Enter the amount received." };
+  if (!reason) return { error: "Give a reason for the change (e.g. wrong amount typed)." };
+  return submit(
+    () =>
+      api.patch<{ message: string }>(`/api/payments/${text(formData, "payment_id")}`, {
+        amount,
+        paid_on: text(formData, "paid_on"),
+        mode: text(formData, "mode"),
+        reference_no: text(formData, "reference_no"),
+        remarks: text(formData, "remarks"),
+        reason,
+        targets: JSON.parse(text(formData, "targets") ?? "null"),
+      }),
+    (r) => ({ ok: true, message: r.message }),
+  );
+}
 
 export async function cancelReceipt(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const paymentId = String(formData.get("payment_id") ?? "");

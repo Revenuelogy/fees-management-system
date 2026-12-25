@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, IndianRupee, Pencil, Phone, Receipt, Wallet, Clock, AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, IndianRupee, Pencil, Percent, Phone, Receipt, Wallet, Clock, AlertTriangle } from "lucide-react";
 import { param, type SearchParams } from "@/lib/context";
 import { useApi } from "@/lib/api/hooks";
 import { useApp } from "@/components/layout/app-shell";
@@ -11,7 +12,8 @@ import type { Student360 } from "@/lib/types";
 import { Breadcrumbs } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LinkButton } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
+import { FormSuccess } from "@/components/ui/form";
 import { FeeStatusBadge } from "@/components/ui/status";
 import { AllocLines } from "@/components/ui/alloc";
 import { Meter, StackedBar } from "@/components/ui/bars";
@@ -26,6 +28,7 @@ import { MONEY } from "@/lib/glossary";
 import { NoteForm, DeleteNoteButton } from "./note-form";
 import { FamilyCard } from "./family-card";
 import { ActivitiesCard } from "./activities-card";
+import { AddConcession, ConcessionCard } from "./concession-card";
 
 const INST_STATUS = {
   paid: { label: "Paid", tone: "good", color: "var(--good)" },
@@ -47,6 +50,8 @@ const PROFILE = {
 export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
   const { writer, caller } = useApp();
   const res = useApi<Student360>(`/api/students/${id}/360`);
+  const [conceding, setConceding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   if (!res.data) return <Pending queries={[res]} />;
   const d = res.data;
   const st = d.student;
@@ -60,6 +65,11 @@ export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
   const paid = b ? b.received + b.prev_recovered : 0;
   const wentTo = lp ? paymentNote(lp, { sessionName: b?.session_name, receivedThisYear: b?.received }) : null;
 
+  const openConcession = () => {
+    setNotice(null);
+    setConceding(true);
+  };
+
   return (
     <div className="space-y-5">
       <Breadcrumbs
@@ -71,9 +81,9 @@ export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
       />
 
       {/* Profile header */}
-      <section className="flex flex-col gap-5 rounded-[28px] bg-surface p-6 shadow-card sm:flex-row sm:items-center sm:p-7">
+      <section className="flex flex-col gap-5 rounded-[28px] bg-surface p-6 shadow-card sm:flex-row sm:flex-wrap sm:items-center sm:p-7">
         <Avatar name={st.full_name} size="xl" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 sm:min-w-[300px]">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-title1 font-bold text-ink">{st.full_name}</h1>
             <FeeStatusBadge status={d.fee_status} />
@@ -94,6 +104,9 @@ export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
           )}
           {writer && (
             <>
+              <Button type="button" onClick={openConcession}>
+                <Percent className="size-4" /> Add concession
+              </Button>
               <LinkButton href={`/students/${id}/fees`}>
                 <Receipt className="size-4" /> Fee plan
               </LinkButton>
@@ -107,6 +120,19 @@ export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
           )}
         </div>
       </section>
+
+      <FormSuccess message={notice} />
+      {writer && (
+        <AddConcession
+          studentId={id}
+          open={conceding}
+          onClose={() => setConceding(false)}
+          onSaved={(message) => {
+            setConceding(false);
+            setNotice(message);
+          }}
+        />
+      )}
 
       {/* The four answers */}
       {b && (
@@ -275,6 +301,14 @@ export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
                             {p.receipt_no}
                           </Link>
                         )}
+                        {writer && !p.cancelled && !p.is_reversal && (
+                          <>
+                            {" · "}
+                            <Link href={`/payments/${p.payment_id}?edit=1`} className="font-medium text-accent">
+                              Edit
+                            </Link>
+                          </>
+                        )}
                         {" · "}
                         {MODE_LABELS[p.mode]}
                         {p.pct_of_outstanding !== null && <> · cleared {pct(p.pct_of_outstanding, 0)} of what was left</>}
@@ -313,6 +347,8 @@ export function StudentView({ id, sp }: { id: string; sp: SearchParams }) {
               <span className="font-semibold tabular">{rupees(totalOutstanding)}</span>
             </div>
           </Card>
+
+          {!caller && <ConcessionCard studentId={id} onAdd={openConcession} onRemove={() => setNotice(null)} />}
 
           <FamilyCard studentId={id} />
 

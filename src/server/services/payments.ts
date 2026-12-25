@@ -43,7 +43,7 @@ export async function receipt(viewer: Viewer, id: string) {
       [id],
     );
     if (!pay) return null;
-    const [student, reversal, source] = await Promise.all([
+    const [student, reversal, source, lines, edits] = await Promise.all([
       db.rpc<Student360>("student_360", { p_student: pay.student_id }),
       db.one<ReceiptData["reversal"]>("select id, receipt_no, paid_on, remarks from public.payments where reverses_payment_id = $1", [id]),
       db.one<NonNullable<ReceiptData["source"]>>(
@@ -60,8 +60,18 @@ export async function receipt(viewer: Viewer, id: string) {
           where rc.payment_id = $1`,
         [id],
       ),
+      db.query<ReceiptData["lines"][number]>(
+        "select charge_id, sum(amount) as amount from public.allocations where payment_id = $1 and charge_id is not null group by charge_id",
+        [id],
+      ),
+      db.query<ReceiptData["edits"][number]>(
+        `select e.id, e.reason, e.edited_at, e.before, e.after, coalesce(nullif(pr.full_name, ''), pr.email) as author
+           from public.payment_edits e left join public.profiles pr on pr.id = e.edited_by
+          where e.payment_id = $1 order by e.edited_at desc`,
+        [id],
+      ),
     ]);
-    return { payment: pay, student, reversal, source };
+    return { payment: pay, student, reversal, source, lines, edits };
   });
   if (!data) throw notFound("That receipt does not exist.");
   return data;
@@ -102,6 +112,33 @@ export function collect(viewer: Viewer, input: CollectInput) {
     /^(Student|Call|Participant) not found/,
     "That student, call or activity does not exist.",
   );
+}
+
+export type EditReceiptInput = Pick<CollectInput, "amount" | "paid_on" | "mode" | "reference_no" | "remarks"> & {
+  reason: string;
+  /** null: keep the fees it was meant for; otherwise the new ones (paise per charge, [] = the usual rule) */
+  targets: CollectInput["targets"] | null;
+};
+
+/** Correct a receipt in place. It keeps its number; before, after, who and why stay in its history. */
+export async function edit(viewer: Viewer, id: string, input: EditReceiptInput) {
+  const r = await orNotFound(
+    write(viewer, (db) =>
+      db.rpc<{ receipt_no: string }>("edit_payment", {
+        p_payment: id,
+        p_amount: input.amount,
+        p_paid_on: input.paid_on,
+        p_mode: input.mode,
+        p_reference: input.reference_no,
+        p_remarks: input.remarks,
+        p_reason: input.reason,
+        p_targets: input.targets,
+      }),
+    ),
+    /^Payment not found/,
+    "That receipt does not exist.",
+  );
+  return { message: `Receipt ${r.receipt_no} updated.` };
 }
 
 /** Cancel a receipt: adds a reversing entry dated today; the original stays on record. */

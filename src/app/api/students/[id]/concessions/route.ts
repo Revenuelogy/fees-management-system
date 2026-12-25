@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { api, pathParam, readBody } from "@/server/http";
-import { applyConcession } from "@/server/services/students";
+import { applyConcession, concessions } from "@/server/services/students";
 import { id } from "@/server/validate";
+
+/** The student's concessions: given from the profile, and already on the fee lines. */
+export const GET = api<{ id: string }>("staff", async ({ params, viewer }) => concessions(viewer, pathParam(id(), params.id)));
 
 const Body = z
   .object({
@@ -15,7 +18,7 @@ const Body = z
   .refine((b) => b.mode !== "percent" || b.value <= 100, "Enter a percentage between 0 and 100.")
   .refine((b) => b.mode !== "amount" || Number.isSafeInteger(b.value), "Enter the concession amount per installment line (₹).");
 
-/** Apply a concession (percent or fixed amount per line) from an installment onwards, or clear it. */
+/** Fee plan: set the concession of many lines at once (percent or fixed amount per line) from an installment onwards, or clear it. */
 export const POST = api<{ id: string }>("writer", async ({ req, params, viewer }) =>
   applyConcession(viewer, pathParam(id(), params.id), await readBody(req, Body)),
 );
