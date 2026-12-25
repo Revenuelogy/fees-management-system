@@ -18,7 +18,7 @@ export const MONEY = {
     hint: "This year's fees plus what was left unpaid from past years when this year started",
   },
   received_all: { label: "Received incl. past years", short: "Received incl. past", hint: "Received this year + received for past years" },
-  balance_all: { label: "Remaining incl. past years", short: "Remaining incl. past", hint: "Remaining this year + past year due" },
+  balance_all: { label: "Total fees due", short: "Total fees due", hint: "Everything still to be paid: remaining this year (also installments due later) + past year due" },
   to_recover: { label: "Total due incl. past years", short: "Total due", hint: "Due till today + past year due" },
   advance: { label: "Paid in advance", short: "Paid in advance", hint: "Money paid before any fee was due for it; it is used as fees fall due" },
   days_since_payment: { label: "Days since last payment", short: "Days since payment", hint: "Days since the family last paid anything" },

@@ -33,7 +33,7 @@ Next.js 16 (App Router, Turbopack, `src/`), plain PostgreSQL 13+ through `pg`, T
 - **One set of money words** everywhere (labels, tooltips, CSV headers, printouts, server messages): `MONEY` in
   `src/lib/glossary.ts`. Every word says what it is when read alone: Total fees this year, Received this year,
   Remaining this year (= due till today + due later), Due till today, Due later, Past year due, Received for
-  past years, Total fees incl. past years, Remaining incl. past years, Total due incl. past years
+  past years, Total fees incl. past years, Total fees due (= remaining this year + past year due), Total due incl. past years
   (= due till today + past year due), Paid in advance, Days since last payment (`short` forms for tight
   spaces). Status tags in `components/ui/status.tsx`: Paid up, Part paid, Nothing paid this year, Past years'
   dues only, Free. Never show Pending, Overdue, Gap, Missing, Arrears, Old dues, Old balance, To recover or a bare

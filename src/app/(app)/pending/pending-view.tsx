@@ -66,6 +66,7 @@ export function PendingView({ sp }: { sp: SearchParams }) {
     { key: "overdue", label: MONEY.due_now.label, type: "money" as const, total: true, alertPositive: true },
     { key: "prev_pending", label: MONEY.old_balance.label, type: "money" as const, total: true, dimZero: true },
     { key: "total_overdue", label: MONEY.to_recover.label, type: "money" as const, total: true, alertPositive: true, hideOnMobile: true },
+    { key: "total_pending", label: MONEY.balance_all.label, type: "money" as const, total: true },
     { key: "days_since_payment", label: MONEY.days_since_payment.label, type: "number" as const, hideOnMobile: true },
     { key: "fee_status", label: "Status", type: "status" as const },
     ...(writer ? [{ key: "collect", label: "", type: "action" as const, href: "/collect/{student_id}", sortable: false }] : []),
@@ -77,7 +78,7 @@ export function PendingView({ sp }: { sp: SearchParams }) {
       <PageHeader
         title="Fees due"
         description={`${session.name} · ${rows.length} students${className ? ` · ${className}` : ""}`}
-        info={`Who has fees due. ${moneyHint("balance")} ${moneyHint("due_now")} ${moneyHint("old_balance")} Filter, sort, export to Excel (CSV) or print the list for calls.`}
+        info={`Who has fees due. ${moneyHint("balance")} ${moneyHint("due_now")} ${moneyHint("old_balance")} ${moneyHint("to_recover")} ${moneyHint("balance_all")} Filter, sort, export to Excel (CSV) or print the list for calls.`}
         actions={<PrintButton label="Print" />}
       >
         <Segmented
@@ -104,12 +105,13 @@ export function PendingView({ sp }: { sp: SearchParams }) {
         <b>Fees due · {session.name}</b> — {meta.join(" · ")}
       </div>
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {[
           { label: MONEY.balance.label, value: rupeesShort(sum((r) => r.pending)), tone: "text-ink" },
           { label: MONEY.due_now.label, value: rupeesShort(sum((r) => r.overdue)), tone: "text-critical-ink" },
           { label: MONEY.old_balance.label, value: rupeesShort(sum((r) => r.prev_pending)), tone: "text-serious-ink" },
           { label: MONEY.to_recover.label, value: rupeesShort(sum((r) => r.total_overdue)), tone: "text-critical-ink" },
+          { label: MONEY.balance_all.label, value: rupeesShort(sum((r) => r.total_pending)), tone: "text-ink" },
           { label: "Students", value: String(rows.length), tone: "text-ink" },
         ].map((x) => (
           <div key={x.label} className="rounded-[var(--radius-card)] bg-surface p-5 shadow-card">
@@ -151,6 +153,7 @@ export function PendingView({ sp }: { sp: SearchParams }) {
           ]}
           defaultSort={{ key: "overdue", dir: "desc" }}
           totals
+          wrapLabels
           pageSize={50}
           exportName={`fees-due-${session.name}`}
           exportMeta={meta}

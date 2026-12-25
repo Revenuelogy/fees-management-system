@@ -181,6 +181,7 @@ export function DataTable({
   exportMeta = [],
   filters = [],
   totals = false,
+  wrapLabels = false,
   empty = "Nothing to show",
   dense = false,
   toolbar,
@@ -195,6 +196,8 @@ export function DataTable({
   exportMeta?: string[];
   filters?: FilterDef[];
   totals?: boolean;
+  /** Let long column headings take two lines, so a wide table fits */
+  wrapLabels?: boolean;
   empty?: string;
   dense?: boolean;
   toolbar?: React.ReactNode;
@@ -345,6 +348,7 @@ export function DataTable({
                     scope="col"
                     className={cn(
                       "whitespace-nowrap border-b border-line px-3 pb-2.5 pt-1 font-medium first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6",
+                      wrapLabels && "whitespace-normal align-bottom",
                       right && "text-right",
                       c.hideOnMobile && "hidden md:table-cell",
                     )}
@@ -354,7 +358,7 @@ export function DataTable({
                       <button
                         type="button"
                         onClick={() => toggleSort(c.key)}
-                        className={cn("inline-flex items-center gap-1 transition-colors hover:text-ink", isSorted && "text-ink", right && "flex-row-reverse")}
+                        className={cn("inline-flex items-center gap-1 transition-colors hover:text-ink", isSorted && "text-ink", right ? "flex-row-reverse text-right" : "text-left")}
                       >
                         {c.label}
                         {isSorted && (sort!.dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />)}

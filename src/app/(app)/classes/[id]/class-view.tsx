@@ -50,7 +50,7 @@ export function ClassView({ id, sp }: { id: string; sp: SearchParams }) {
         title={d.class.name}
         description={`${d.session.name} · ${k.students} students${section ? ` · section ${section}` : ""}`}
         crumbs={[{ label: "Classes", href: "/classes" }]}
-        info={`${moneyHint("total_fee")} ${moneyHint("balance")} ${moneyHint("due_now")} ${moneyHint("old_balance")} ${moneyHint("to_recover")}`}
+        info={`${moneyHint("total_fee")} ${moneyHint("balance")} ${moneyHint("due_now")} ${moneyHint("old_balance")} ${moneyHint("to_recover")} ${moneyHint("balance_all")}`}
       >
         {d.sections.length > 1 && (
           <Segmented

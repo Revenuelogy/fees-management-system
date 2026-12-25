@@ -194,11 +194,12 @@ function AllFees({ d, rows, section, today }: { d: ClassDetail; rows: StudentBal
         ...(d.sections.length > 1 && !section ? [{ key: "section", label: "Section", options: d.sections.map((s) => ({ value: s.section, label: s.section })) }] : []),
       ]}
       totals
+      wrapLabels
       pageSize={100}
       exportName={`${d.class.name}-${d.session.name}`}
       exportMeta={[
         `${d.class.name}${section ? ` · section ${section}` : ""} · Session ${d.session.name}`,
-        `${MONEY.total_fee.label}, ${MONEY.received.label.toLowerCase()}, remaining and due till today are this year's fees; ${MONEY.old_balance.label.toLowerCase()} is separate; ${MONEY.to_recover.label.toLowerCase()} = due till today + ${MONEY.old_balance.label.toLowerCase()}`,
+        `${MONEY.total_fee.label}, ${MONEY.received.label.toLowerCase()}, remaining and due till today are this year's fees; ${MONEY.old_balance.label.toLowerCase()} is separate; ${MONEY.to_recover.label.toLowerCase()} = due till today + ${MONEY.old_balance.label.toLowerCase()}; ${MONEY.balance_all.label.toLowerCase()} = remaining this year + ${MONEY.old_balance.label.toLowerCase()}`,
         `As of ${fmtDate(today)}`,
       ]}
       columns={[
@@ -209,6 +210,7 @@ function AllFees({ d, rows, section, today }: { d: ClassDetail; rows: StudentBal
         { key: "overdue", label: MONEY.due_now.label, type: "money", total: true, alertPositive: true },
         { key: "prev_pending", label: MONEY.old_balance.label, type: "money", total: true, dimZero: true, hideOnMobile: true },
         { key: "total_overdue", label: MONEY.to_recover.label, type: "money", total: true, alertPositive: true, hideOnMobile: true },
+        { key: "total_pending", label: MONEY.balance_all.label, type: "money", total: true },
         { key: "last_paid_on", label: "Last paid", type: "date", hideOnMobile: true },
         { key: "fee_status", label: "Status", type: "status" },
       ]}
