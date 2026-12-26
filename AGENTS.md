@@ -102,7 +102,10 @@ Next.js 16 (App Router, Turbopack, `src/`), plain PostgreSQL 13+ through `pg`, T
   comment starting with `[personal]` keeps the column's values from being sent to OpenAI: mark every new name, number or
   free text. To let the AI answer about new data, add or recreate a view there and grant select to `fees_ai_reader`.
   Never give that role anything else. A migration that changes the columns of a function or table behind a view must
-  recreate the view. The key is `OPENAI_API_KEY` (server only).
+  recreate the view. The key is `OPENAI_API_KEY` (server only). It is a chat: `services/ask-chats.ts` keeps each person's
+  own chats and memory (`ask_chats`, `ask_messages`, `ask_memories`, `*_ask_chats.sql`; private by user id and RLS). The
+  AI saves nothing itself: its `remember` function hands a note to the service. `ask_messages.context` is what goes back
+  to OpenAI with a follow-up and never holds personal values (`withoutPlaceholders()`).
 - `src/lib/api/` browser side: `useApi(url)` (SWR; pass `null` to wait), `api.get/post/put/patch/delete`, `apiUrl()`,
   `submit()` for form handlers, `refreshAll()`. A 401 sends the browser to `/login`, a missing role to `/no-access`.
 - In client views: `useApp()` gives `viewer`, `writer`, `admin`, `caller`, `session` (picked in the top bar, cookie

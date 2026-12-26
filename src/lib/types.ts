@@ -1725,4 +1725,31 @@ export interface AskAnswer {
   /** The query behind the table */
   sql: string | null;
   table: { columns: AskColumn[]; rows: Record<string, unknown>[]; truncated: boolean } | null;
+  /** Notes added to the person's memory with this answer */
+  remembered?: string[];
+}
+
+export interface AskMessage {
+  id: string;
+  question: string;
+  answer: AskAnswer;
+  created_at: string;
+}
+
+export interface AskChat {
+  id: string;
+  title: string;
+  updated_at: string;
+}
+
+export interface AskMemory {
+  id: string;
+  note: string;
+}
+
+/** GET /api/ask */
+export interface AskOverview {
+  ready: boolean;
+  chats: AskChat[];
+  memories: AskMemory[];
 }

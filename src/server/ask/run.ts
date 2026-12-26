@@ -86,9 +86,14 @@ export function previewFor(result: QueryResult): string {
   });
 }
 
+const PLACEHOLDER = /\{\{\s*(q\d+)\.r(\d+)\.([^{}]+?)\s*\}\}/g;
+
+/** The AI's own text without placeholders, for the next question of the chat (its result ids start again at q1). */
+export const withoutPlaceholders = (text: string) => text.replace(PLACEHOLDER, "[hidden]");
+
 /** Put the real values back where the AI wrote a placeholder. */
 export function fillIn(text: string, results: Map<string, QueryResult>): string {
-  return text.replace(/\{\{\s*(q\d+)\.r(\d+)\.([^{}]+?)\s*\}\}/g, (_, id: string, r: string, name: string) => {
+  return text.replace(PLACEHOLDER, (_, id: string, r: string, name: string) => {
     const result = results.get(id);
     const col = result?.columns.findIndex((c) => c.name === name) ?? -1;
     const v = col < 0 ? null : result!.rows[Number(r) - 1]?.[col];

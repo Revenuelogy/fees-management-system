@@ -1,21 +1,21 @@
 import { z } from "zod";
 import { api, readBody } from "@/server/http";
 import { ask, status } from "@/server/services/ask";
-import { requiredText } from "@/server/validate";
+import { id, requiredText } from "@/server/validate";
 
 const Body = z.object({
-  question: requiredText("Type a question.", 500),
-  /** The questions before this one, oldest first, so that "and by class?" is understood */
-  history: z
-    .array(z.object({ question: z.string().max(500), sql: z.string().max(8000).nullable() }))
-    .max(5)
-    .default([]),
+  question: requiredText("Type a question.", 1000),
+  /** The chat to go on with; without it a new one starts */
+  chat_id: id("Unknown chat.").nullish(),
 });
 
 export const maxDuration = 120;
 
-/** Is Ask AI set up on this server? */
-export const GET = api("staff", async () => status());
+/** Is Ask AI set up on this server, and the viewer's own chats and memory. */
+export const GET = api("staff", async ({ viewer }) => status(viewer));
 
-/** Answer a question from the data. A POST because of its size: it never changes anything. */
-export const POST = api("staff", async ({ req, viewer }) => ask(viewer, await readBody(req, Body)));
+/** Answer a question from the data and save it in the chat. It never changes school data. */
+export const POST = api("staff", async ({ req, viewer }) => {
+  const { question, chat_id } = await readBody(req, Body);
+  return ask(viewer, chat_id ?? null, question, req.signal);
+});

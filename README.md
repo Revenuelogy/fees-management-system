@@ -17,7 +17,7 @@ years**, **Total fees due** (= remaining this year + past year due) and **Total 
 | Area | Screen | What it shows |
 | --- | --- | --- |
 | Analysis | **Home** (`/`) | The whole school on one screen, numbers first, for the owner or principal opening the app each day. **Fees** for the year in two rows: this year (total fees, received, remaining, due till today, with one bar split into received / due till today / due later) and including past years (past year due, total fees incl. past years, total fees due, total due incl. past years). **What happened** today, yesterday, in the last 7 or 30 days: the money that came in (against the period before) and where it came from (after a call, from an activity, paid on their own; this year / past years / paid in advance), the calls made (picked up, promises to pay, money after calls, and today's list: families to call, broken promises, promises due today), the activities running (students taking part, money because of them, the best ones). **School**: students, families, classes and students by status. **Classes**: each class's share of its total fees received, received of total, and what is due till today (red under 30%, amber to 49%, green from 50%). Every figure opens the page behind it; each card loads on its own. |
-| | **Ask AI** (`/ask`) | A question in plain words (English, Hindi or Hinglish) about fees, receipts, students, families or calls; the answer is a table from the database with a short analysis, totals, links to the student and CSV export. *How this was found* shows the query. Follow-up questions are understood. It only reads (see *Ask AI* below). Admin, accountant and principal; needs an OpenAI key. |
+| | **Ask AI** (`/ask`) | A chat with the school's data. Ask in plain words (English, Hindi or Hinglish) about fees, receipts, students, families or calls; the answer is a table from the database with a short analysis, totals, links to the student and CSV export. *How this was found* shows the query. Follow-up questions are understood; chats are saved (reopen, rename, delete) and a **Memory** holds notes it uses in every chat ("remember that I want amounts in lakh"). Chats and memory are private to each login. It only reads school data (see *Ask AI* below). Admin, accountant and principal; needs an OpenAI key. |
 | | **Months** (`/monthly`) | Any month: the fees due this month (or everything due so far), received this month and due till today, each class's % of what was due this month and of how much, students who paid / owe fees and paid nothing this month, what the money paid for (this year / past years / paid in advance), daily and running-total charts, class contribution, payment modes. Past months use the same layout; closed months are frozen snapshots. |
 | | **Month › class** (`/monthly/2026-09/<class>`) | Every student of the class in that month: received this month, *what it paid for* (session, installment, fee type), % of what they had left that it cleared, what is left now, status. Paid / not-paid filter. Totals match the month page. |
 | | **Installments** (`/installments`) | Each installment's total, received and what is left (due till today once its date has passed, due later before that), received on time / late / remaining, collection targets ("90% of fees due by 31 Dec") with the students who would make up the shortfall. |
@@ -150,7 +150,11 @@ only picks the query, the headings and the text around it). It cannot change any
 The views use the same functions as the screens, so the figures agree. A query stops after 10 seconds and shows at most
 1,000 rows; a person can ask 60 questions an hour.
 
-**What OpenAI receives:** the question as typed, the earlier questions and queries of the same conversation, the
+**Chats and memory** (`ask_chats`, `ask_messages`, `ask_memories`) are written by the app, not by the AI's SQL, and only
+their owner can open them. Nothing is saved when an answer is stopped or fails.
+
+**What OpenAI receives:** the question as typed, the person's memory notes, up to 10 earlier exchanges of the same chat
+(questions, queries, and the text of the answers with names and phone numbers from the data hidden), the
 description of the views, the names of classes, installments and fee types, and the first 60 rows of each result.
 Names, phone numbers, addresses, admission and receipt numbers and notes in those rows are replaced by placeholders, and
 the app puts the real values back into the answer. A name typed in the question is sent. Staff names are sent.
@@ -189,7 +193,7 @@ Browser (React screens)  ──fetch JSON──▶  REST API  src/app/api/**/rou
 | Area | Endpoints |
 | --- | --- |
 | Sign in | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/bootstrap` (viewer, sessions, classes, settings) |
-| Ask AI | `GET /api/ask` (is it set up), `POST /api/ask` (question → table and analysis) |
+| Ask AI | `GET /api/ask` (is it set up, own chats and memory), `POST /api/ask` (question → answer, saved in the chat), `GET/PATCH/DELETE /api/ask/chats/[id]`, `POST /api/ask/memories`, `DELETE /api/ask/memories/[id]` |
 | Home | `GET /api/analytics/position?session[&class&section]` (every total of the year), `GET /api/home/fees?session`, `GET /api/home/today`, `GET /api/home/classes?session`, `GET /api/recovery?from&to` (one per card) |
 | Analytics | `GET /api/analytics/dashboard`, `defaulters`, `balances`, `classes`, `classes/[id]` (+ `/lines?installment&fee_head`: one installment or fee type per student), `months/[month]` (+ `/payments`, `/non-payers`, `/classes/[classId]`), `installments`, `installments/[number]`, `reconciliation` |
 | Students | `GET/POST /api/students`, `GET /api/students/search`, `GET/PUT/DELETE /api/students/[id]`, `…/360`, `…/dues`, `…/fees`, `…/withdraw`, `…/reactivate`, `…/notes`, `…/charges`, `…/charges/generate`, `…/concessions` (list; bulk set from the fee plan), `POST …/concessions/add`, `DELETE …/concessions/[concessionId]`, `…/opening-dues` |
@@ -290,7 +294,7 @@ after 7 days without use (30 days at most), and signing out ends the session on 
 ```
 db/
   migrations/   schema + RLS, allocation engine, operations, analytics, app access, fee recovery, daily calls,
-                the Caller role, Home, dashboards and giving families to callers, fee position, Ask AI views
+                the Caller role, Home, dashboards and giving families to callers, fee position, Ask AI views, Ask AI chats and memory
   seed.sql      deterministic demo data (local only)
   tests/        pgTAP tests (npm run db:test)
 scripts/db.mjs  migrate / seed / reset / test / create-user / set-password
