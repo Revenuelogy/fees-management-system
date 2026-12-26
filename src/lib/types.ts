@@ -1706,3 +1706,23 @@ export interface HomeClass {
   due_now: number;
   received_pct: number | null;
 }
+
+/** How a column of an Ask AI table is shown. */
+export type AskFormat = "money" | "number" | "percent" | "date" | "month" | "text";
+
+export interface AskColumn {
+  key: string;
+  label: string;
+  format: AskFormat;
+  /** Adding the column up makes sense */
+  total: boolean;
+}
+
+export interface AskAnswer {
+  title: string;
+  summary: string;
+  points: string[];
+  /** The query behind the table */
+  sql: string | null;
+  table: { columns: AskColumn[]; rows: Record<string, unknown>[]; truncated: boolean } | null;
+}

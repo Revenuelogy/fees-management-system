@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   CalendarClock, CalendarDays, FileText, Hourglass, IndianRupee, Layers, LayoutGrid, Menu, PhoneCall, Receipt, School, Search,
-  Settings, SlidersHorizontal, Sparkles, TrendingUp, Users, UsersRound, X,
+  Settings, SlidersHorizontal, Sparkles, TrendingUp, Users, UsersRound, WandSparkles, X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { AppRole } from "@/lib/types";
@@ -15,7 +15,7 @@ import { CALLER_HOME, CALLER_NAV, NAV } from "./nav";
 
 const ICONS: Record<string, React.ElementType> = {
   CalendarClock, CalendarDays, FileText, Hourglass, Layers, LayoutGrid, PhoneCall, Receipt, School, Search, Settings, SlidersHorizontal,
-  Sparkles, TrendingUp, Users, UsersRound,
+  Sparkles, TrendingUp, Users, UsersRound, WandSparkles,
 };
 
 function isActive(pathname: string, href: string, match?: string[]) {

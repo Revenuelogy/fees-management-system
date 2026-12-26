@@ -115,6 +115,7 @@ async function reset() {
   const client = await pool.connect();
   try {
     await client.query(`
+      drop schema if exists ask cascade;
       drop schema if exists public cascade;
       drop schema if exists extensions cascade;
       create schema public;

@@ -11,6 +11,7 @@ export const NAV: NavGroup[] = [
     label: "Overview",
     items: [
       { href: "/", label: "Home", icon: "LayoutGrid", color: "blue" },
+      { href: "/ask", label: "Ask AI", icon: "WandSparkles", color: "indigo" },
       { href: "/monthly", label: "Months", icon: "CalendarDays", color: "red" },
       { href: "/installments", label: "Installments", icon: "Layers", color: "indigo" },
       { href: "/classes", label: "Classes", icon: "School", color: "teal" },

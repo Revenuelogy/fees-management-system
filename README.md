@@ -17,6 +17,7 @@ years**, **Total fees due** (= remaining this year + past year due) and **Total 
 | Area | Screen | What it shows |
 | --- | --- | --- |
 | Analysis | **Home** (`/`) | The whole school on one screen, numbers first, for the owner or principal opening the app each day. **Fees** for the year in two rows: this year (total fees, received, remaining, due till today, with one bar split into received / due till today / due later) and including past years (past year due, total fees incl. past years, total fees due, total due incl. past years). **What happened** today, yesterday, in the last 7 or 30 days: the money that came in (against the period before) and where it came from (after a call, from an activity, paid on their own; this year / past years / paid in advance), the calls made (picked up, promises to pay, money after calls, and today's list: families to call, broken promises, promises due today), the activities running (students taking part, money because of them, the best ones). **School**: students, families, classes and students by status. **Classes**: each class's share of its total fees received, received of total, and what is due till today (red under 30%, amber to 49%, green from 50%). Every figure opens the page behind it; each card loads on its own. |
+| | **Ask AI** (`/ask`) | A question in plain words (English, Hindi or Hinglish) about fees, receipts, students, families or calls; the answer is a table from the database with a short analysis, totals, links to the student and CSV export. *How this was found* shows the query. Follow-up questions are understood. It only reads (see *Ask AI* below). Admin, accountant and principal; needs an OpenAI key. |
 | | **Months** (`/monthly`) | Any month: the fees due this month (or everything due so far), received this month and due till today, each class's % of what was due this month and of how much, students who paid / owe fees and paid nothing this month, what the money paid for (this year / past years / paid in advance), daily and running-total charts, class contribution, payment modes. Past months use the same layout; closed months are frozen snapshots. |
 | | **Month › class** (`/monthly/2026-09/<class>`) | Every student of the class in that month: received this month, *what it paid for* (session, installment, fee type), % of what they had left that it cleared, what is left now, status. Paid / not-paid filter. Totals match the month page. |
 | | **Installments** (`/installments`) | Each installment's total, received and what is left (due till today once its date has passed, due later before that), received on time / late / remaining, collection targets ("90% of fees due by 31 Dec") with the students who would make up the shortfall. |
@@ -136,6 +137,28 @@ refused when its old or new date is in a closed month. Imported receipts without
 monthly received = session received; installments received + received for past years + paid in advance = total
 received; every payment fully allocated; no fee line over-collected; enrolled students without fees assigned.
 
+### Ask AI
+
+An OpenAI model turns the question into SQL, the app runs it, and the table is the database's own result (the model
+only picks the query, the headings and the text around it). It cannot change anything, for three separate reasons:
+
+1. The query runs in a `READ ONLY` transaction that is always rolled back.
+2. It runs as `fees_ai_reader`, a role that can only select from the views of the schema `ask`: no table of the app, no
+   logins or passwords, no right to insert, update or delete.
+3. Before that, the server accepts a single `SELECT` with a fixed list of functions only (`src/server/ask/guard.ts`).
+
+The views use the same functions as the screens, so the figures agree. A query stops after 10 seconds and shows at most
+1,000 rows; a person can ask 60 questions an hour.
+
+**What OpenAI receives:** the question as typed, the earlier questions and queries of the same conversation, the
+description of the views, the names of classes, installments and fee types, and the first 60 rows of each result.
+Names, phone numbers, addresses, admission and receipt numbers and notes in those rows are replaced by placeholders, and
+the app puts the real values back into the answer. A name typed in the question is sent. Staff names are sent.
+Requests use `store: false`.
+
+To turn it on, set `OPENAI_API_KEY` on the server (and `OPENAI_MODEL` to use another model than `gpt-6.2-sol`), and set a
+monthly spending limit in the OpenAI account.
+
 ## How it is built
 
 ```
@@ -166,6 +189,7 @@ Browser (React screens)  ──fetch JSON──▶  REST API  src/app/api/**/rou
 | Area | Endpoints |
 | --- | --- |
 | Sign in | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/bootstrap` (viewer, sessions, classes, settings) |
+| Ask AI | `GET /api/ask` (is it set up), `POST /api/ask` (question → table and analysis) |
 | Home | `GET /api/analytics/position?session[&class&section]` (every total of the year), `GET /api/home/fees?session`, `GET /api/home/today`, `GET /api/home/classes?session`, `GET /api/recovery?from&to` (one per card) |
 | Analytics | `GET /api/analytics/dashboard`, `defaulters`, `balances`, `classes`, `classes/[id]` (+ `/lines?installment&fee_head`: one installment or fee type per student), `months/[month]` (+ `/payments`, `/non-payers`, `/classes/[classId]`), `installments`, `installments/[number]`, `reconciliation` |
 | Students | `GET/POST /api/students`, `GET /api/students/search`, `GET/PUT/DELETE /api/students/[id]`, `…/360`, `…/dues`, `…/fees`, `…/withdraw`, `…/reactivate`, `…/notes`, `…/charges`, `…/charges/generate`, `…/concessions` (list; bulk set from the fee plan), `POST …/concessions/add`, `DELETE …/concessions/[concessionId]`, `…/opening-dues` |
@@ -206,7 +230,7 @@ Database scripts (they read `DATABASE_URL` from the environment or `.env.local`)
 | `npm run db:migrate` | Applies new files from `db/migrations`, in order, once each (tracked in `schema_migrations`). |
 | `npm run db:seed` | Loads the demo data (local only). |
 | `npm run db:reset` | Drops everything, migrates and seeds. Refuses non-local databases unless you add `-- --force`. |
-| `npm run db:test` | pgTAP tests for the allocation engine, security, reconciliation, fee recovery, the Caller role and the Home figures (needs the `pgtap` extension, e.g. `apt install postgresql-17-pgtap`). |
+| `npm run db:test` | pgTAP tests for the allocation engine, security, reconciliation, fee recovery, the Caller role, the Home figures and what the AI may read (needs the `pgtap` extension, e.g. `apt install postgresql-17-pgtap`). |
 | `npm run db:create-user -- --email … --password … [--name …] [--role …]` | Creates a login. The first login on a new database becomes admin. |
 | `npm run db:set-password -- --email … --password …` | Sets a new password from the command line. |
 
@@ -266,19 +290,19 @@ after 7 days without use (30 days at most), and signing out ends the session on 
 ```
 db/
   migrations/   schema + RLS, allocation engine, operations, analytics, app access, fee recovery, daily calls,
-                the Caller role, Home, dashboards and giving families to callers, fee position
+                the Caller role, Home, dashboards and giving families to callers, fee position, Ask AI views
   seed.sql      deterministic demo data (local only)
   tests/        pgTAP tests (npm run db:test)
 scripts/db.mjs  migrate / seed / reset / test / create-user / set-password
 src/
   app/api/      the REST API (route handlers)
-  app/(app)/    signed-in screens (home, monthly, installments, classes, students, collect, payments,
+  app/(app)/    signed-in screens (home, ask, monthly, installments, classes, students, collect, payments,
                 pending = Fees due, reports, parents, recovery, calls, find, promises, activities, setup,
                 settings, admin);
                 each page renders a
                 client view that loads its data from the API
   app/login     sign in
-  server/       backend only: database pool, auth, cache, validation, services
+  server/       backend only: database pool, auth, cache, validation, services, ask (AI)
   components/   UI kit, charts, layout (app shell, sidebar, search, session switcher)
   lib/          shared types, formatting (money is integer paise), roles, glossary (the money words);
                 lib/api = browser API client

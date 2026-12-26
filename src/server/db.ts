@@ -131,6 +131,49 @@ export async function withUser<T>(userId: string | null, fn: (db: Db) => Promise
   }
 }
 
+export type QueryTable = { fields: pg.FieldDef[]; rows: unknown[][] };
+
+/** What readOnly() hands out: queries only. */
+export type ReadOnlyDb = {
+  query<T = Record<string, unknown>>(sql: string): Promise<T[]>;
+  /** Rows as arrays, with where each column comes from. Always one statement (extended protocol). */
+  table(sql: string): Promise<QueryTable>;
+};
+
+/**
+ * Run SQL written by the AI (or read what it may see): a READ ONLY transaction as the role fees_ai_reader, which can
+ * only select from the views of schema "ask", with a time limit. It is always rolled back.
+ */
+export async function readOnly<T>(userId: string, fn: (db: ReadOnlyDb) => Promise<T>): Promise<T> {
+  const client = await pool().connect();
+  let broken = false;
+  try {
+    await client.query("begin read only");
+    await client.query(
+      `select set_config('app.user_id', $1, true), set_config('statement_timeout', '10000', true),
+              set_config('TimeZone', coalesce((select timezone from public.school_settings where id = 1), 'Asia/Kolkata'), true)`,
+      [userId],
+    );
+    await client.query("set local search_path = ask, pg_catalog");
+    await client.query("set local role fees_ai_reader");
+    return await fn({
+      query: async <R>(sql: string) => (await client.query(sql)).rows as R[],
+      table: async (sql) => {
+        const config = { text: sql, rowMode: "array", queryMode: "extended" } as pg.QueryArrayConfig;
+        const res = await client.query(config);
+        return { fields: res.fields, rows: res.rows as unknown[][] };
+      },
+    });
+  } finally {
+    try {
+      await client.query("rollback"); // also gives the role and the settings back
+    } catch {
+      broken = true;
+    }
+    client.release(broken);
+  }
+}
+
 /** A Postgres error (has a SQLSTATE code). */
 export function isDbError(e: unknown): e is pg.DatabaseError {
   return e instanceof pg.DatabaseError;

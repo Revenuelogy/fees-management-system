@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { MODE_LABELS, fmtDate, num, pct, rupees } from "@/lib/format";
+import { MODE_LABELS, fmtDate, monthLabel, num, pct, rupees } from "@/lib/format";
 import { AllocLines, allocText } from "@/components/ui/alloc";
 import { FEE_STATUS, FeeStatusBadge, PAY_STATUS_LABELS, PayStatusBadge } from "@/components/ui/status";
 import { Avatar } from "@/components/ui/avatar";
@@ -18,6 +18,7 @@ export type ColumnType =
   | "pct"
   | "number"
   | "date"
+  | "month"
   | "status"
   | "paystatus"
   | "alloc"
@@ -77,6 +78,12 @@ function cellText(col: Column, row: Row): string {
   }
 }
 
+/** Counts as whole numbers; averages keep up to two decimals. */
+function cellNumber(v: unknown) {
+  const n = v as number | null;
+  return typeof n === "number" && !Number.isInteger(n) ? n.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : num(n);
+}
+
 function Cell({ col, row }: { col: Column; row: Row }) {
   const v = row[col.key];
   let content: React.ReactNode;
@@ -102,10 +109,13 @@ function Cell({ col, row }: { col: Column; row: Row }) {
       content = pct(v as number | null);
       break;
     case "number":
-      content = <span className={cn(col.dimZero && Number(v) === 0 && "text-muted")}>{num(v as number)}</span>;
+      content = <span className={cn(col.dimZero && Number(v) === 0 && "text-muted")}>{cellNumber(v)}</span>;
       break;
     case "date":
       content = fmtDate(v as string | null);
+      break;
+    case "month": // YYYY-MM
+      content = v ? monthLabel(String(v)) : "—";
       break;
     case "status":
       content = <FeeStatusBadge status={v as FeeStatus} />;
